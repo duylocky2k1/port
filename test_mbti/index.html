@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test MBTI nhanh — 20 câu</title>
+<style>
+:root{
+  --bg:#f6f5f2; --card:#fff; --ink:#1c1b19; --muted:#6b6862;
+  --line:#e2dfd8; --accent:#3f6b5f; --accent-soft:#e8efec;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17181a;--card:#1f2124;--ink:#eceae6;--muted:#9a9790;--line:#32353a;--accent:#79b3a1;--accent-soft:#25302c;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 0 14px;z-index:5}
+.track{height:5px;background:var(--line);border-radius:99px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .25s}
+.count{font-size:13px;color:var(--muted);margin-top:6px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.q.done{border-color:var(--accent)}
+.qt{font-weight:600;margin:0 0 14px}
+.qt span{color:var(--muted);font-weight:500;margin-right:8px}
+.scale{display:flex;gap:6px;align-items:stretch}
+.scale button{flex:1;padding:12px 4px;border:1px solid var(--line);background:transparent;color:var(--ink);
+  border-radius:10px;cursor:pointer;font:inherit;font-size:13px;transition:.15s}
+.scale button:hover{border-color:var(--accent)}
+.scale button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
+.cta{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px}
+.cta .inner{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.cta button{flex:1;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;
+  font:inherit;font-weight:600;cursor:pointer}
+.cta button:disabled{opacity:.4;cursor:not-allowed}
+.ghost{flex:0 0 auto !important;background:transparent !important;color:var(--muted) !important;
+  border:1px solid var(--line) !important;font-weight:500 !important}
+#result{display:none}
+.type{font-size:56px;font-weight:700;letter-spacing:.02em;margin:0;color:var(--accent)}
+.tname{font-size:18px;color:var(--muted);margin:2px 0 20px}
+.dim{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px}
+.dimhead{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:10px}
+.dimhead i{font-style:normal;color:var(--muted);font-weight:500}
+.dtrack{height:28px;background:var(--accent-soft);border-radius:8px;position:relative;overflow:hidden}
+.dfill{position:absolute;top:0;bottom:0;background:var(--accent);display:flex;align-items:center;
+  justify-content:flex-end;padding-right:8px;color:#fff;font-size:12px;font-weight:600}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:20px}
+details.ans summary{padding:16px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+details.ans summary::-webkit-details-marker{display:none}
+details.ans summary::after{content:' ▾';color:var(--muted)}
+details.ans[open] summary::after{content:' ▴'}
+table.ans{width:100%;border-collapse:collapse;font-size:13px}
+table.ans th,table.ans td{padding:9px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+table.ans th{color:var(--muted);font-weight:500}
+table.ans td.n{width:34px;color:var(--muted)}
+table.ans td.v{width:150px;white-space:nowrap;font-weight:600}
+table.ans td.d{width:48px;color:var(--muted);text-align:right}
+.note{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="quiz">
+    <h1>Test MBTI nhanh</h1>
+    <p class="sub">20 câu · ~3 phút. Chọn mức độ đồng ý với mỗi phát biểu, theo cách bạn <em>thường</em> là, không phải cách bạn muốn trở thành.</p>
+    <div class="bar">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="count" id="count">0 / 20 câu</div>
+    </div>
+    <div id="qs"></div>
+  </div>
+
+  <div id="result">
+    <h1 style="margin-bottom:18px">Kết quả của bạn</h1>
+    <p class="type" id="rtype"></p>
+    <p class="tname" id="rname"></p>
+    <div id="dims"></div>
+    <details class="ans"><summary>Xem lại 20 câu trả lời của bạn</summary>
+      <table class="ans"><thead><tr><th class="n"></th><th>Phát biểu</th><th class="v">Bạn chọn</th><th class="d">Chiều</th></tr></thead>
+      <tbody id="ansbody"></tbody></table></details>
+    <p id="saved" style="font-size:13px;color:var(--muted);margin:14px 0 0"></p>
+    <div class="note">Bài test 20 câu này chỉ là bản rút gọn để tham khảo, không phải công cụ đánh giá chuẩn hóa. Các chiều có tỷ lệ gần 50–60% nghĩa là bạn khá cân bằng ở chiều đó, và kết quả có thể đổi nếu làm lại.</div>
+  </div>
+</div>
+
+<div class="cta">
+  <div class="inner">
+    <button class="ghost" id="reset">Làm lại</button>
+    <button id="submit" disabled>Xem kết quả</button>
+  </div>
+</div>
+
+<script>
+// ==== Dán Web app URL của Google Apps Script vào đây ====
+const ENDPOINT="https://script.google.com/macros/s/AKfycbxTJpseLWPNZm5Zvj-_bVNejsWqKTkOK8mZI44iHlA0477cNtNUPtAhyO2OLPwWYOoK/exec";
+// =======================================================
+const QS=[
+ // E/I
+ {t:"Sau một buổi gặp gỡ đông người, tôi thường thấy mình được nạp thêm năng lượng.",d:"EI",k:"E"},
+ {t:"Tôi cần thời gian ở một mình để suy nghĩ rõ ràng và hồi phục.",d:"EI",k:"I"},
+ {t:"Tôi thích nghĩ ra ý tưởng bằng cách nói chuyện với người khác hơn là tự ngẫm.",d:"EI",k:"E"},
+ {t:"Trong cuộc họp, tôi thường lắng nghe và chỉ nói khi đã suy nghĩ xong.",d:"EI",k:"I"},
+ {t:"Tôi dễ dàng bắt chuyện với người lạ.",d:"EI",k:"E"},
+ // S/N
+ {t:"Tôi tin vào kinh nghiệm thực tế và dữ liệu cụ thể hơn là trực giác.",d:"SN",k:"S"},
+ {t:"Tôi hay nghĩ về bức tranh dài hạn và các khả năng chưa xảy ra.",d:"SN",k:"N"},
+ {t:"Tôi thích hướng dẫn chi tiết, từng bước rõ ràng.",d:"SN",k:"S"},
+ {t:"Tôi thường thấy ra các mẫu hình và mối liên hệ ẩn giữa những thứ rời rạc.",d:"SN",k:"N"},
+ {t:"Tôi chú ý tốt tới chi tiết nhỏ trong hiện tại hơn là ý tưởng trừu tượng.",d:"SN",k:"S"},
+ // T/F
+ {t:"Khi quyết định, tôi ưu tiên tính logic và khách quan hơn là cảm xúc người liên quan.",d:"TF",k:"T"},
+ {t:"Tôi dễ cảm nhận được tâm trạng của người khác trong phòng.",d:"TF",k:"F"},
+ {t:"Tôi thấy phản hồi thẳng thắn hữu ích hơn là phản hồi nhẹ nhàng.",d:"TF",k:"T"},
+ {t:"Giữ hòa khí trong nhóm quan trọng với tôi hơn là thắng trong một tranh luận.",d:"TF",k:"F"},
+ {t:"Tôi thường được nhận xét là phân tích, lý trí hơn là tình cảm.",d:"TF",k:"T"},
+ // J/P
+ {t:"Tôi thích có kế hoạch rõ ràng và lịch trình được chốt trước.",d:"JP",k:"J"},
+ {t:"Tôi làm việc tốt nhất khi mọi thứ linh hoạt, có thể đổi hướng giữa đường.",d:"JP",k:"P"},
+ {t:"Tôi hoàn thành việc sớm trước deadline hơn là nước rút cuối.",d:"JP",k:"J"},
+ {t:"Tôi thấy danh sách việc cần làm và quy trình cố định hơi bó buộc.",d:"JP",k:"P"},
+ {t:"Tôi cảm thấy không thoải mái khi một việc còn dở dang chưa quyết.",d:"JP",k:"J"}
+];
+const LABELS=["Rất không đúng","Không đúng","Trung lập","Đúng","Rất đúng"];
+const NAMES={
+ INTJ:"Nhà kiến trúc — chiến lược, độc lập, hướng hệ thống",
+ INTP:"Nhà tư duy — phân tích, tò mò, thích mô hình",
+ ENTJ:"Nhà chỉ huy — quyết đoán, tổ chức, dẫn dắt",
+ ENTP:"Nhà tranh luận — nhiều ý tưởng, thích thử nghiệm",
+ INFJ:"Người cố vấn — sâu sắc, định hướng giá trị",
+ INFP:"Người hòa giải — lý tưởng, nội tâm, sáng tạo",
+ ENFJ:"Người truyền cảm hứng — kết nối, dẫn dắt bằng con người",
+ ENFP:"Người truyền lửa — nhiệt huyết, linh hoạt, giàu khả năng",
+ ISTJ:"Người hậu cần — kỷ luật, đáng tin, chi tiết",
+ ISFJ:"Người bảo vệ — tận tâm, chu đáo, bền bỉ",
+ ESTJ:"Người điều hành — thực tế, hiệu quả, dứt khoát",
+ ESFJ:"Người chấp chính — hỗ trợ, hòa đồng, trách nhiệm",
+ ISTP:"Nhà kỹ thuật — thực dụng, khéo tay, bình tĩnh",
+ ISFP:"Nhà thưởng lãm — nhẹ nhàng, thẩm mỹ, hiện tại",
+ ESTP:"Nhà hành động — nhanh nhạy, giải quyết tại chỗ",
+ ESFP:"Người trình diễn — năng lượng, tự nhiên, gắn kết"
+};
+const DIMINFO={EI:["Hướng ngoại (E)","Hướng nội (I)"],SN:["Cảm nhận (S)","Trực giác (N)"],
+ TF:["Lý trí (T)","Cảm xúc (F)"],JP:["Nguyên tắc (J)","Linh hoạt (P)"]};
+const ans={};
+const qs=document.getElementById('qs');
+QS.forEach((q,i)=>{
+  const d=document.createElement('div');d.className='q';d.id='q'+i;
+  d.innerHTML='<p class="qt"><span>'+(i+1)+'.</span>'+q.t+'</p><div class="scale">'+
+    LABELS.map((l,j)=>'<button aria-pressed="false" data-q="'+i+'" data-v="'+(j+1)+'" title="'+l+'">'+(j+1)+'</button>').join('')+
+    '</div><div class="ends"><span>Rất không đúng</span><span>Rất đúng</span></div>';
+  qs.appendChild(d);
+});
+qs.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-q]');if(!b)return;
+  const i=+b.dataset.q;ans[i]=+b.dataset.v;
+  document.querySelectorAll('#q'+i+' .scale button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+  document.getElementById('q'+i).classList.add('done');
+  update();
+});
+function update(){
+  const n=Object.keys(ans).length;
+  document.getElementById('fill').style.width=(n/QS.length*100)+'%';
+  document.getElementById('count').textContent=n+' / '+QS.length+' câu';
+  document.getElementById('submit').disabled=n<QS.length;
+}
+document.getElementById('reset').onclick=()=>{
+  for(const k in ans)delete ans[k];
+  document.querySelectorAll('.scale button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  document.querySelectorAll('.q').forEach(q=>q.classList.remove('done'));
+  document.getElementById('result').style.display='none';
+  document.getElementById('quiz').style.display='';
+  document.getElementById('submit').textContent='Xem kết quả';
+  update();window.scrollTo(0,0);
+};
+document.getElementById('submit').onclick=()=>{
+  const sc={EI:{E:0,I:0},SN:{S:0,N:0},TF:{T:0,F:0},JP:{J:0,P:0}};
+  QS.forEach((q,i)=>{
+    const v=ans[i];const other=Object.keys(sc[q.d]).find(k=>k!==q.k);
+    sc[q.d][q.k]+=v;sc[q.d][other]+=(6-v);
+  });
+  let type='';const pcts={};const dims=document.getElementById('dims');dims.innerHTML='';
+  Object.keys(sc).forEach(d=>{
+    const [a,b]=Object.keys(sc[d]);
+    const total=sc[d][a]+sc[d][b];
+    const pa=Math.round(sc[d][a]/total*100);
+    pcts[a]=pa;
+    const win=pa>=50?a:b, pct=pa>=50?pa:100-pa;
+    type+=win;
+    const [la,lb]=DIMINFO[d];
+    dims.insertAdjacentHTML('beforeend',
+      '<div class="dim"><div class="dimhead"><span>'+(pa>=50?la:lb)+'</span><i>'+pct+'%</i></div>'+
+      '<div class="dtrack"><div class="dfill" style="width:'+pct+'%">'+win+'</div></div></div>');
+  });
+  document.getElementById('rtype').textContent=type;
+  document.getElementById('rname').textContent=NAMES[type]||'';
+  document.getElementById('quiz').style.display='none';
+  document.getElementById('result').style.display='block';
+  document.getElementById('submit').textContent='Đã xong';
+  document.getElementById('submit').disabled=true;
+  const tb=document.getElementById('ansbody');tb.innerHTML='';
+  QS.forEach((q,i)=>{
+    const v=ans[i];
+    tb.insertAdjacentHTML('beforeend','<tr><td class="n">'+(i+1)+'</td><td>'+q.t+
+      '</td><td class="v">'+v+' · '+LABELS[v-1]+'</td><td class="d">'+q.k+'</td></tr>');
+  });
+  window.scrollTo(0,0);
+  save({type:type,E:pcts.E,S:pcts.S,T:pcts.T,J:pcts.J});
+};
+
+function save(payload){
+  if(!ENDPOINT)return;
+  const el=document.getElementById('saved');
+  fetch(ENDPOINT,{method:'POST',mode:'no-cors',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(payload)})
+   .then(()=>{el.textContent='Đã lưu kết quả.';})
+   .catch(()=>{el.textContent='Không lưu được kết quả (kiểm tra kết nối).';});
+}
+update();
+</script>
+</body>
+</html>
