@@ -1,0 +1,12 @@
+{
+  "name": "spray-to-slay",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
+  }
+}
