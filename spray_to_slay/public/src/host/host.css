@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#4a4132;overflow:hidden;
-  background:radial-gradient(circle at 85% 8%,rgba(255,246,200,.95),rgba(255,246,200,0) 35%),linear-gradient(#7fcbef,#dff2fb 55%,#cfe7bd);font-size:clamp(14px,1.45vw,26px)}
+  background:radial-gradient(circle at 85% 8%,rgba(255,246,200,.95),rgba(255,246,200,0) 35%),linear-gradient(#3f97e6,#bfe2fb 60%,#e8f5ff);font-size:clamp(14px,1.45vw,26px)}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:2.2vw 3vw;gap:1.6vw}
 [hidden]{display:none!important}
 .top{display:flex;align-items:center;gap:1.5vw}
@@ -62,18 +62,23 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;colo
 
 /* bục */
 .podium{flex:1;display:grid;overflow:hidden;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:2vw;padding:0 6vw;min-height:0}
-.place{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;opacity:0;transform:translateY(4vw);transition:opacity .6s,transform .8s cubic-bezier(.3,1.4,.5,1)}
+.place{height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;opacity:0;transform:translateY(4vw);transition:opacity .6s,transform .8s cubic-bezier(.3,1.4,.5,1)}
 .place.in{opacity:1;transform:none}
+.place>:not(.step){flex:none}
 .place .who{font-weight:800;font-size:1.8em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.place .pts{color:#9b7527;font-weight:700;margin:.2em 0 .6em}
-.place .step{width:100%;flex:none;border-radius:1.2vw 1.2vw 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:1vw;
-  font-family:Georgia,serif;font-size:4vw;font-weight:700;color:#fff;box-shadow:inset 0 .4vw 0 rgba(255,255,255,.45)}
-.p1 .step{height:24vh;background:linear-gradient(#f2dc97,#c39a44)}
-.p2 .step{height:16vh;background:linear-gradient(#e9eef2,#a9b7c2)}
-.p3 .step{height:11vh;background:linear-gradient(#f3d2b3,#c98d5c)}
+.place .pts{color:#9b7527;font-weight:700;margin:.2em 0 .4em}
+.prize{margin:0 0 .6vw;display:flex;flex-direction:column;align-items:center;gap:.3vw}
+.prize img{height:15vh;aspect-ratio:1;border-radius:1vw;box-shadow:0 .5vw 1.5vw rgba(30,70,90,.3)}
+.p1 .prize img{height:19vh}
+.prize figcaption{font-weight:700;color:#0d5e88;font-size:.85em}
+.place .step{width:100%;flex:0 1 auto;min-height:0;overflow:hidden;border-radius:1.2vw 1.2vw 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:1vw;
+  font-family:Georgia,serif;font-size:min(4vw,4.5vh);font-weight:700;color:#fff;box-shadow:inset 0 .4vw 0 rgba(255,255,255,.45)}
+.p1 .step{height:8vh;background:linear-gradient(#f2dc97,#c39a44)}
+.p2 .step{height:6vh;background:linear-gradient(#e9eef2,#a9b7c2)}
+.p3 .step{height:5vh;background:linear-gradient(#f3d2b3,#c98d5c)}
 .p1 .who{font-size:2.4em;color:#9b7527}
-.crown{font-size:3em;line-height:1}
-.list{max-height:20vh;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3vw;font-size:.9em}
+.p1 .who::before{content:'👑 '}
+.list{max-height:11vh;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3vw;font-size:.9em}
 .list div{display:flex;gap:.6em;padding:.15em 0;min-width:0}
 .list div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list div b{width:2.2em;color:#9b7527}

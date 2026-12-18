@@ -44,11 +44,11 @@ export class Room extends DurableObject {
 
   roomMsg(extra) {
     const m = this.meta;
-    return { t: 'room', state: m.state, round: m.round, seed: m.seed, startAt: m.startAt, endsAt: m.endsAt,
+    return { t: 'room', maxRound: L.MAX_ROUND, state: m.state, round: m.round, seed: m.seed, startAt: m.startAt, endsAt: m.endsAt,
       duration: L.DURATION, serverNow: Date.now(), ...extra };
   }
   playerView(p) {
-    const extra = { you: { name: p.name, score: p.score, stats: p.stats, round: p.round } };
+    const extra = { you: { name: p.name, score: p.score, stats: p.stats, round: p.round, done: p.done } };
     if (this.meta.state === 'ended') Object.assign(extra, this.rankOf(p.pid));
     return this.roomMsg(extra);
   }
@@ -123,7 +123,7 @@ export class Room extends DurableObject {
     if (msg.t === 'start' && m.state !== 'playing') {
       m.state = 'playing'; m.round++;
       m.seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      m.startAt = now + L.COUNTDOWN; m.endsAt = m.startAt + L.DURATION * 1000;
+      m.startAt = now + L.COUNTDOWN; m.endsAt = m.startAt + L.MAX_ROUND * 1000;
       for (const p of this.players.values()) {
         Object.assign(p, { score: 0, stats: {}, scoreAt: 0, done: false, round: m.round });
         await this.savePlayer(p);
@@ -158,9 +158,11 @@ export class Room extends DurableObject {
     const why = L.checkScore(msg, p, (now - m.startAt) / 1000);
     if (why) return this.send(ws, { t: 'rejected', reason: why, score: p.score, stats: p.stats });
     if (msg.score > p.score) p.scoreAt = now;
-    p.score = msg.score; p.stats = msg.stats; p.done = !!msg.done;
+    p.score = msg.score; p.stats = msg.stats; p.done = p.done || !!msg.done;
     await this.savePlayer(p);
     this.toHosts({ t: 'player', player: { ...pub(p), online: true } });
+    // mọi người đang online đều xong thì chốt vòng luôn, không đợi hết MAX_ROUND
+    if (msg.done && [...this.players.values()].every((x) => (x.done && x.round === m.round) || !this.online(x.pid))) await this.finish();
   }
 
   async finish() {

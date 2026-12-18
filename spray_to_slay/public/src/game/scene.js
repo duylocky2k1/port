@@ -1,5 +1,5 @@
 /* Màn Phaser duy nhất: nền luôn chạy; khi có session thì thêm bong bóng, tay, tia xịt.
-   Mọi chữ dài và popup do src/ui/ui.js vẽ. */
+   Bóng rơi chậm theo từng hàng; người chơi chọn hướng rồi bắn. Mọi chữ dài và popup do src/ui/ui.js vẽ. */
 (function () {
   var STS = window.STS, C = STS.CONFIG;
   var REST = { x: 270, y: 360 };
@@ -11,7 +11,7 @@
 
     create() {
       var self = this;
-      this.session = null; this.bubbles = []; this.flight = null; this.ending = false;
+      this.session = null; this.bubbles = []; this.shot = null; this.ending = false;
       STS.loadImages(function (imgs) {
         STS.art.build(self, imgs.bottle);
         self.textures.addImage('h-body', imgs.body);
@@ -25,15 +25,13 @@
     build() {
       var H = STS.HAND, S = this.handScale = .72;
       this.add.image(0, 0, 'bg').setOrigin(0);
-      this.clouds = [[80, 205, .9, 9], [400, 330, 1.15, 14], [250, 560, .8, 7]].map(function (c) {
+      this.clouds = [[80, 205, .9, 9], [400, 330, 1.15, 14], [250, 520, .8, 7]].map(function (c) {
         var s = this.add.image(c[0], c[1], 'cloud').setScale(c[2]).setAlpha(.8); s.speed = c[3]; return s;
       }, this);
-      this.petals = [];
-      for (var i = 0; i < 14; i++) {
-        var p = this.add.image(Math.random() * 540, Math.random() * 960, 'petal').setAlpha(.8).setScale(.5 + Math.random() * .6);
-        p.vx = 12 + Math.random() * 25; p.vy = 18 + Math.random() * 28; p.vr = -1 + Math.random() * 2; p.ph = Math.random() * 6;
-        this.petals.push(p);
-      }
+      // vạch mất tim
+      var line = this.add.graphics().setDepth(5);
+      for (var x = 8; x < 540; x += 30) { line.fillStyle(0xe2557a, .75); line.fillRoundedRect(x, C.fall.line - 2, 18, 5, 2.5); }
+      this.danger = line.setVisible(false);
       this.guide = this.add.graphics().setDepth(20);
       this.reticle = { x: REST.x, y: REST.y };
 
@@ -62,40 +60,59 @@
       this.live = !!o.live;
       this.session = new STS.Session(Object.assign({}, C, o.duration ? { duration: o.duration } : {}, { live: this.live }));
       if (o.resume) this.session.restore(o.resume);
-      if (o.onChange) this.session.onChange = o.onChange;
+      this.session.onChange = o.onChange;
+      this.onProgress = o.onProgress; this.onFinish = o.onFinish;
       // live: cả phòng chung seed → cùng bảng bóng, cùng thứ tự câu hỏi, tips, điểm quà
       var seed = o.seed != null ? o.seed >>> 0 : Math.floor(Math.random() * 4294967296);
       this.giftRng = STS.rng(seed + 3);
       this.spawner = new STS.Spawner(C, STS.rng(seed));
       this.quizBank = new STS.Bank(STS.QUIZ.filter(function (q) { return q.use; }), STS.rng(seed + 1));
       this.tipBank = new STS.Bank(STS.KNOWLEDGE, STS.rng(seed + 2));
-      this.cheer = 0;
+      // vào lại giữa vòng: bỏ qua những câu đã rút để không được làm lại
+      for (var q = (o.resume && o.resume.quizDrawn) || 0; q > 0; q--) this.quizBank.draw();
+      for (var k = (o.resume && o.resume.tipDrawn) || 0; k > 0; k--) this.tipBank.draw();
+      this.quizDrawn = (o.resume && o.resume.quizDrawn) || 0;
+      this.tipDrawn = (o.resume && o.resume.tipDrawn) || 0;
+      if (!this.quizBank.remaining()) this.spawner.disable('quiz');
+      if (!this.tipBank.remaining()) this.spawner.disable('knowledge');
+      this.cheer = 0; this.cool = 0; this.lastSecond = null;
       this.reticle.x = REST.x; this.reticle.y = REST.y;
+
       var G = C.grid, types = this.spawner.initialBoard();
-      for (var i = 0; i < G.cols * G.rows; i++) {
-        var row = Math.floor(i / G.cols), col = i % G.cols;
+      this.rows = 0; this.topY = G.top;
+      for (var r = G.rows - 1; r >= 0; r--) {          // hàng dưới cùng tạo trước để so le đều
+        this.addRow(G.top + r * G.rowH, types.slice(r * G.cols, (r + 1) * G.cols), r * 90);
+      }
+      this.hand.setVisible(true); this.danger.setVisible(true);
+      if (this.session.state === 'ended') this.finish();
+    }
+
+    addRow(y, types, delay) {
+      var G = C.grid, parity = this.rows++ % 2;
+      for (var col = 0; col < G.cols; col++) {
+        var type = (types && types[col]) || this.spawner.next(this.giftsOnScreen());
         var b = {
-          x: 270 + (col - (G.cols - 1) / 2) * G.gapX + (row % 2 ? G.stagger : -G.stagger),
-          y: G.top + row * G.gapY, ph: Math.random() * 6, type: null, ready: false,
+          x: 270 + (col - (G.cols - 1) / 2) * G.gapX + (parity ? G.stagger : -G.stagger),
+          y: y, ph: Math.random() * 6, type: null, ready: false,
           img: this.add.image(0, 0, 'b-spf').setDepth(10),
         };
         this.bubbles.push(b);
-        this.place(b, types[i], i * 28);
+        this.place(b, type, (delay || 0) + col * 28);
       }
-      this.hand.setVisible(true);
     }
 
     clearRun() {
       this.bubbles.forEach(function (b) { b.img.destroy(); });
-      this.bubbles = []; this.flight = null; this.ending = false; this.session = null;
+      this.bubbles = []; this.session = null; this.ending = false;
+      this.dropShot();
       this.aimPointer = null;
-      this.guide.clear(); this.hand.setVisible(false);
+      this.guide.clear(); this.hand.setVisible(false); this.danger.setVisible(false);
       this.time.removeAllEvents();
     }
 
     place(b, type, delay) {
       b.type = type; b.ready = false; b.pop = 0;
-      b.img.setTexture('b-' + type).setVisible(true).setAlpha(1);
+      b.img.setTexture('b-' + type).setVisible(true).setAlpha(1).setPosition(b.x, b.y).setScale(0);
       this.tweens.killTweensOf(b);
       this.tweens.add({ targets: b, pop: 1, delay: delay || 0, duration: 380, ease: 'Back.Out', onComplete: function () { b.ready = true; } });
     }
@@ -104,15 +121,17 @@
       return this.bubbles.filter(function (b) { return b !== except && b.type === 'gift'; }).length;
     }
 
-    refill(b) {
-      if (this.ending || this.session.state === 'ended') return;   // hết giờ: ngừng tạo vật phẩm
-      this.place(b, this.spawner.next(this.giftsOnScreen(b)), 120);
+    remove(b) {
+      var i = this.bubbles.indexOf(b);
+      if (i >= 0) this.bubbles.splice(i, 1);
+      this.tweens.killTweensOf(b);
+      b.img.destroy();
     }
 
-    exhaust(type, except) {
+    exhaust(type) {
       this.spawner.disable(type);
       this.bubbles.forEach(function (b) {
-        if (b !== except && b.type === type) { b.type = null; this.refill(b); }
+        if (b.type === type) { b.type = null; this.place(b, this.spawner.next(this.giftsOnScreen(b))); }
       }, this);
     }
 
@@ -134,15 +153,11 @@
     onUp(p) { if (this.aimPointer && this.aimPointer.id === p.id) this.aimPointer = null; }
     setAim(x, y) { this.reticle.x = clamp(x, AIM.minX, AIM.maxX); this.reticle.y = clamp(y, AIM.minY, AIM.maxY); }
 
-    bubbleAt(x, y) {
-      var best = null, bd = C.grid.radius * 1.12;
-      this.bubbles.forEach(function (b) {
-        if (!b.ready || b === (this.flight && this.flight.target)) return;
-        var d = Math.hypot(b.img.x - x, b.img.y - y);
-        if (d < bd) { bd = d; best = b; }
-      }, this);
-      return best;
-    }
+    targets() { return this.bubbles.filter(function (b) { return b.ready; }); }
+
+    handAngle() { return clamp(Math.atan2(this.reticle.x - this.hand.x, this.hand.y - this.reticle.y), -.42, .42); }
+
+    shotAngle(from) { return STS.aim.angle(from, this.reticle, C.shot.maxAngle); }
 
     nozzlePos() {
       var H = STS.HAND, r = this.hand.rotation, s = this.handScale;
@@ -152,23 +167,40 @@
 
     /* ---------- xịt ---------- */
     spray() {
-      if (!this.playing() || this.flight) return;
-      var target = this.bubbleAt(this.reticle.x, this.reticle.y);
-      if (target) target.ready = false;               // khoá ngay: mỗi bóng chỉ tính một lần
-      this.flight = { t: 0, target: target, x: this.reticle.x, y: this.reticle.y, emit: 0 };
+      if (!this.playing() || this.shot || this.cool > 0) return;
+      this.hand.rotation = this.handAngle();           // đầu chai quay đúng hướng trước khi phun
+      var n = this.nozzlePos();
+      this.shot = STS.aim.shot(n, this.shotAngle(n));
+      this.shot.head = this.add.image(n.x, n.y, 'mist').setDepth(27).setScale(.75);
+      this.cool = C.shot.cooldown;
       STS.audio.play('spray');
+      for (var i = 0; i < 10; i++) this.mistParticle(n, this.shot);
       this.tweens.add({ targets: this.finger, rotation: -.075, duration: 90, yoyo: true, hold: 160 });
       this.tweens.add({ targets: this.nozzle, y: this.nozzleBaseY + 7, duration: 90, yoyo: true, hold: 160 });
       STS.ui.firstSpray();
     }
 
-    mistParticle(from, to, progress) {
-      var ang = Math.atan2(to.y - from.y, to.x - from.x) + (Math.random() - .5) * .34;
-      var dist = Math.hypot(to.x - from.x, to.y - from.y) * (.55 + Math.random() * .5) * progress;
+    dropShot() {
+      if (this.shot) this.shot.head.destroy();
+      this.shot = null;
+    }
+
+    fly(dt) {
+      var shot = this.shot, hit = STS.aim.advance(shot, C.shot.speed * dt, this.targets(), C.shot);
+      shot.head.setPosition(shot.x, shot.y);
+      var p = this.add.image(shot.x + (Math.random() - .5) * 14, shot.y + (Math.random() - .5) * 14, 'mist').setDepth(25).setScale(.5).setAlpha(.8);
+      this.tweens.add({ targets: p, alpha: 0, scale: .15, duration: 300, onComplete: function () { p.destroy(); } });
+      if (hit === null) return;
+      this.dropShot();
+      if (hit) this.land(hit);                         // false = bay mất: không trừ điểm
+    }
+
+    mistParticle(from, shot) {
+      var ang = Math.atan2(shot.vy, shot.vx) + (Math.random() - .5) * .5, dist = 50 + Math.random() * 90;
       var p = this.add.image(from.x, from.y, 'mist').setDepth(25).setScale(.25).setAlpha(.9);
       this.tweens.add({
         targets: p, x: from.x + Math.cos(ang) * dist, y: from.y + Math.sin(ang) * dist,
-        scale: .9 + Math.random() * 1.1, alpha: 0, duration: 520 + Math.random() * 260, ease: 'Quad.Out',
+        scale: .8 + Math.random(), alpha: 0, duration: 420 + Math.random() * 240, ease: 'Quad.Out',
         onComplete: function () { p.destroy(); },
       });
     }
@@ -185,34 +217,40 @@
       }
     }
 
-    land() {
-      var f = this.flight, b = f.target;
-      this.flight = null;
-      if (!b) return;                                  // xịt trượt: không trừ điểm
+    land(b) {
       var type = b.type, self = this, s = this.session;
-      this.burst(b.img.x, b.img.y);
-      b.img.setVisible(false);
+      var x = b.img.x, y = b.img.y;
+      this.burst(x, y);
+      this.remove(b);
       STS.audio.play('pop');
-      var done = function () { s.resume(); if (self.session === s) self.refill(b); };
 
       if (C.products.indexOf(type) >= 0) {
         s.award(type, C.points[type]);
         STS.audio.play('ting');
-        STS.ui.points(C.points[type], b.img.x, b.img.y, STS.TEXT.cheers[this.cheer++ % STS.TEXT.cheers.length]);
-        this.time.delayedCall(420, function () { self.refill(b); });
+        STS.ui.points(C.points[type], x, y, STS.TEXT.cheers[this.cheer++ % STS.TEXT.cheers.length]);
         return;
       }
       this.aimPointer = null;
-      s.open(type);
+      s.open(type);                                    // từ đây đồng hồ và bóng rơi đứng lại
+      var done = function () { s.resume(); };
       if (type === 'quiz') {
         var q = this.quizBank.draw();
-        if (!this.quizBank.remaining()) this.exhaust('quiz', b);
+        if (!this.quizBank.remaining()) this.exhaust('quiz');
         if (!q) return done();
-        STS.ui.quiz(q, function (correct) { if (correct) s.award('quiz', C.points.quiz); }, done);
+        this.quizDrawn++;
+        var seen = { kind: 'quiz', q: q.q, options: q.options, answer: q.answer, explain: q.explain, chosen: null };
+        s.seen.push(seen); this.progress();
+        STS.ui.quiz(q, function (correct, chosen) {
+          seen.chosen = chosen;
+          if (correct) s.award('quiz', C.points.quiz);
+          self.progress();
+        }, done);
       } else if (type === 'knowledge') {
         var tip = this.tipBank.draw();
-        if (!this.tipBank.remaining()) this.exhaust('knowledge', b);
+        if (!this.tipBank.remaining()) this.exhaust('knowledge');
         if (!tip) return done();
+        this.tipDrawn++;
+        s.seen.push({ kind: 'tip', text: tip.text, source: tip.source }); this.progress();
         STS.ui.knowledge(tip, function () { s.award('knowledge', C.points.knowledge); done(); });
       } else {
         var pts = C.gift.min + Math.floor(this.giftRng() * (C.gift.max - C.gift.min + 1));
@@ -220,16 +258,50 @@
       }
     }
 
+    /* Ảnh chụp tiến độ: live lưu lại để refresh không được chơi lại từ đầu. */
+    progress() {
+      var s = this.session;
+      if (this.onProgress && s) this.onProgress({ timeLeft: s.timeLeft, lives: s.lives, seen: s.seen, quizDrawn: this.quizDrawn, tipDrawn: this.tipDrawn });
+    }
+
+    /* Bóng nào chạm vạch thì cả hàng đó biến mất, mỗi lần mất 1 tim. */
+    checkLine() {
+      var r = C.grid.radius;
+      var low = this.bubbles.filter(function (b) { return b.y + r >= C.fall.line; });
+      if (!low.length) return;
+      var y = Math.max.apply(null, low.map(function (b) { return b.y; }));
+      this.bubbles.filter(function (b) { return Math.abs(b.y - y) < 1 || b.y + r >= C.fall.line; }).forEach(function (b) {
+        this.burst(b.img.x, b.img.y);
+        this.remove(b);
+      }, this);
+      var lives = this.session.loseLife();
+      this.cameras.main.shake(220, .008);
+      STS.audio.play('wrong');
+      STS.ui.lifeLost(lives);
+      this.progress();
+    }
+
     pauseRun() {
       if (this.session && this.session.open('paused')) { this.aimPointer = null; STS.ui.pause(); return true; }
       return false;
     }
 
+    /* Host kết thúc vòng khi người chơi còn đang chơi (kể cả đang mở popup). */
+    forceEnd() {
+      if (!this.session || this.ending) return;
+      this.session.end();
+      STS.ui.closeModal();
+      this.finish();
+    }
+
     finish() {
       var self = this, s = this.session;
-      this.ending = true; this.flight = null; this.aimPointer = null;
+      this.ending = true; this.aimPointer = null;
+      this.dropShot();
       this.guide.clear();
-      STS.ui.timeUp();
+      STS.ui.timeUp(s.lives > 0 ? '00:00' : STS.TEXT.hud.outOfLives);
+      this.progress();
+      if (this.onFinish) this.onFinish(s);
       this.bubbles.forEach(function (b, i) {
         b.ready = false;
         self.tweens.killTweensOf(b);
@@ -237,7 +309,7 @@
       });
       var sun = this.add.image(470, 130, 'halo').setDepth(5).setScale(1).setAlpha(0);
       this.tweens.add({ targets: sun, alpha: 1, scale: 7, duration: 900, yoyo: true, hold: 250, onComplete: function () { sun.destroy(); } });
-      this.time.delayedCall(1800, function () { self.hand.setVisible(false); STS.ui.result(s); });
+      this.time.delayedCall(1800, function () { self.hand.setVisible(false); self.danger.setVisible(false); STS.ui.result(s); });
     }
 
     /* ---------- loop ---------- */
@@ -245,56 +317,48 @@
       if (!this.ready) return;
       var dt = Math.min(delta, 100) / 1000, t = time / 1000;
       this.clouds.forEach(function (c) { c.x += c.speed * dt; if (c.x > 700) c.x = -160; });
-      this.petals.forEach(function (p) {
-        p.x += (p.vx + Math.sin(t + p.ph) * 18) * dt; p.y += p.vy * dt; p.rotation += p.vr * dt;
-        if (p.y > 980 || p.x > 575) { p.y = -20; p.x = Math.random() * 540 - 80; }
-      });
       var s = this.session;
       if (!s || this.ending) return;
 
       var frozen = s.state !== 'playing';
-      var hover = frozen ? null : this.bubbleAt(this.reticle.x, this.reticle.y);
+      if (!frozen) {
+        // rơi: chậm; nếu bóng thấp nhất còn ở cao (bắn nhanh quá) thì xuống bù cho có mục tiêu
+        var lowest = this.bubbles.reduce(function (m, b) { return Math.max(m, b.y); }, 0);
+        var dy = (lowest < C.fall.minY ? C.fall.fillSpeed : C.fall.speed) * dt;
+        this.bubbles.forEach(function (b) { b.y += dy; });
+        this.topY += dy;
+        while (this.topY >= C.grid.top + C.grid.rowH) { this.topY -= C.grid.rowH; this.addRow(this.topY); }
+      }
+
+      this.hand.rotation += (this.handAngle() - this.hand.rotation) * Math.min(1, dt * 12);
+      var n = this.nozzlePos(), g = this.guide;
+      var path = frozen || this.shot ? null : STS.aim.trace(n, this.shotAngle(n), this.targets(), C.shot);
       this.bubbles.forEach(function (b) {
-        var bob = Math.sin(t * 1.6 + b.ph) * 4, shake = 0;
-        if (this.flight && this.flight.target === b) shake = Math.sin(t * 55) * 2.5;
-        b.img.setPosition(b.x + Math.cos(t * 1.1 + b.ph) * 2.5 + shake, b.y + bob);
-        b.img.setScale((C.grid.radius * 2 / 128) * b.pop * (b === hover ? 1.09 : 1));
+        var hover = path && path.hit === b;
+        b.img.setPosition(b.x, b.y + Math.sin(t * 2 + b.ph) * 1.5);
+        b.img.setScale((C.grid.radius * 2 / 128) * b.pop * (hover ? 1.1 : 1));
       }, this);
 
-      var want = clamp(Math.atan2(this.reticle.x - this.hand.x, this.hand.y - this.reticle.y), -.42, .42);
-      this.hand.rotation += (want - this.hand.rotation) * Math.min(1, dt * 12);
-
-      var n = this.nozzlePos(), g = this.guide, r = this.reticle;
       g.clear();
-      if (!frozen) {
-        var held = !!this.aimPointer, len = Math.hypot(r.x - n.x, r.y - n.y), step = 22;
-        for (var d = 14 + (t * 40) % step; d < len - 26; d += step) {
-          g.fillStyle(0xffffff, held ? .95 : .55);
-          g.fillCircle(n.x + (r.x - n.x) * d / len, n.y + (r.y - n.y) * d / len, held ? 4.5 : 3.5);
+      if (path) {
+        var held = !!this.aimPointer, pts = path.points, gap = 4;   // mỗi 4 bước (24px) một chấm
+        for (var i = 3 + Math.floor(t * 8) % gap; i < pts.length; i += gap) {
+          g.fillStyle(0xffffff, held ? 1 : .7);
+          g.fillCircle(pts[i].x, pts[i].y, held ? 5 : 4);
         }
-        g.lineStyle(3, hover ? 0xd2a63f : 0xffffff, held ? 1 : .75);
-        g.strokeCircle(r.x, r.y, 23);
-        g.lineBetween(r.x - 33, r.y, r.x - 15, r.y); g.lineBetween(r.x + 15, r.y, r.x + 33, r.y);
-        g.lineBetween(r.x, r.y - 33, r.x, r.y - 15); g.lineBetween(r.x, r.y + 15, r.x, r.y + 33);
+        var end = path.hit || pts[pts.length - 1];
+        if (path.hit) { g.lineStyle(4, 0xf2c94c, 1); g.strokeCircle(end.x, end.y, C.grid.radius + 4); }
       }
 
-      if (this.live) {
-        s.setTime(STS.live.remaining());          // giờ server, chạy cả khi đang mở popup
-        STS.ui.hud(s);
-        if (s.state === 'ended') { STS.ui.closeModal(); return this.finish(); }
-        if (frozen) return;
-      } else {
-        if (frozen) return;
-        s.tick(dt);
-        STS.ui.hud(s);
-        if (s.state === 'ended') return this.finish();
-      }
-      var f = this.flight;
-      if (f) {
-        f.t += dt; f.emit += dt;
-        if (f.emit > .025 && f.t < .26) { f.emit = 0; for (var k = 0; k < 7; k++) this.mistParticle(n, f, 1); }
-        if (f.t >= .34) this.land();
-      }
+      if (frozen) return;
+      s.tick(dt);
+      this.cool = Math.max(0, this.cool - dt);
+      if (s.state === 'playing') this.checkLine();
+      STS.ui.hud(s);
+      var second = Math.ceil(s.timeLeft);
+      if (second !== this.lastSecond) { this.lastSecond = second; this.progress(); }
+      if (s.state === 'ended') return this.finish();
+      if (this.shot) this.fly(dt);
     }
   }
   STS.Garden = Garden;

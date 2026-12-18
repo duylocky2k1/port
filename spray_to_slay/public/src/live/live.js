@@ -24,11 +24,6 @@
   var live = STS.live = {
     active: false, pin: null,
     available: function () { return /^https?:$/.test(location.protocol); },
-    remaining: function () {
-      if (!room || room.state === 'ended') return 0;
-      if (room.state !== 'playing') return room.duration;
-      return Math.max(0, Math.min(room.duration, (room.endsAt - now()) / 1000));
-    },
     joinScreen: joinScreen,
     resumeIfSaved: function (urlPin) {
       var saved = load('sts-live');
@@ -121,9 +116,21 @@
 
   function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
-  function report(s) {
-    lastSent = { t: 'score', round: runRound, score: s.score, stats: s.stats };
+  function report(s, done) {
+    lastSent = { t: 'score', round: runRound, score: s.score, stats: s.stats, done: !!done };
     send(lastSent);
+  }
+
+  /* Đồng hồ chạy riêng từng người (dừng khi mở popup) nên tiến độ lưu trên máy: refresh không được chơi lại. */
+  function savedProgress(m) {
+    try {
+      var p = JSON.parse(load('sts-run') || 'null');
+      return p && p.pin === live.pin && p.round === m.round && p.seed === m.seed ? p : null;
+    } catch (e) { return null; }
+  }
+  function saveProgress(m, p) {
+    p.pin = live.pin; p.round = m.round; p.seed = m.seed;
+    store('sts-run', JSON.stringify(p));
   }
 
   /* ---------- trạng thái phòng ---------- */
@@ -139,17 +146,23 @@
     }
     if (m.state === 'playing') {
       if (runRound === m.round) {                       // đang chơi vòng này: nối lại, gửi lại điểm mới nhất
-        if (lastSent && lastSent.round === m.round && lastSent.score > m.you.score) send(lastSent);
+        if (lastSent && lastSent.round === m.round && (lastSent.score > m.you.score || (lastSent.done && !m.you.done))) send(lastSent);
         return;
       }
       runRound = m.round; rankInfo = null; lastSent = null;
-      var resume = m.you.round === m.round && m.you.score > 0 ? m.you.stats : null;
+      var resume = savedProgress(m);
+      if (m.you.round === m.round && (m.you.score > 0 || m.you.done)) {
+        resume = resume || {};
+        resume.stats = m.you.stats;
+        if (m.you.done) resume.timeLeft = 0;
+      }
       if (now() < m.startAt) countdown(m, resume); else start(m, resume);
       return;
     }
     // ended
     if (m.rank) { rankInfo = { rank: m.rank, total: m.total }; STS.ui.liveRank(rankInfo); }
-    if (runRound !== m.round || !scene.session) {
+    if (runRound === m.round && scene.session) scene.forceEnd();   // host kết thúc sớm / hết 3 phút
+    else {
       if (!prev || prev.state !== 'ended') message(L.ended + (m.rank ? '\n\n' + fill(L.rank, m) : ''));
     }
   }
@@ -175,7 +188,11 @@
 
   function start(m, resume) {
     STS.audio.play('correct');
-    STS.ui.play({ live: true, seed: m.seed, duration: m.duration, resume: resume, onChange: report });
+    STS.ui.play({
+      live: true, seed: m.seed, duration: m.duration, resume: resume, onChange: report,
+      onProgress: function (p) { saveProgress(m, p); },
+      onFinish: function (s) { report(s, true); },
+    });
   }
 
   live.rankInfo = function () { return rankInfo; };

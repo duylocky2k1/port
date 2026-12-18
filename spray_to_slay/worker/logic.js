@@ -2,7 +2,8 @@
 export const ROOM_TTL = 6 * 3600 * 1000;   // phòng sống 6 giờ kể từ lần hoạt động cuối
 export const COUNTDOWN = 4000;             // ms đếm ngược trước khi vào chơi
 export const GRACE = 5000;                 // ms nhận điểm trễ sau khi hết giờ
-export const DURATION = 60;                // giây
+export const DURATION = 60;                // giây chơi thật của mỗi người (dừng khi đang đọc popup)
+export const MAX_ROUND = 180;              // giây: vòng chơi tự kết thúc dù còn người chưa xong
 export const MAX_NAME = 16;
 
 const PRODUCT = { spf: 10, uv: 10, water: 10, booster: 10, spray: 10 };

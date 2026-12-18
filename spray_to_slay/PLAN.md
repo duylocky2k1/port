@@ -176,3 +176,16 @@ Mỗi bước xong là chạy và kiểm tra được.
 - `compatibility_date` 2026-12-01.
 - Người bị kick: client tự đóng kết nối khi nhận thông báo (server đóng thì trình duyệt mất ~2s mới ngắt hẳn).
 - Còn lại: thử với điện thoại thật trên wifi lớp (chưa làm).
+
+# Phần 3: Góp ý vòng 2 (18/12/2026)
+
+## Quyết định
+- Bắn theo hướng như bắn trứng khủng long, **không** ghép 3 màu; giữ nguyên cách tính điểm. Vẫn dùng nút XỊT.
+- Bóng rơi 12px/giây; hàng chạm vạch mất 1 tim, đủ 3 lần thì hết lượt. Bắn sạch phần thấp thì hàng mới xuống nhanh.
+- Dừng giờ khi đọc popup ở **cả hai chế độ** (thay quyết định (a) ở Phần 2). Vòng live tối đa 3 phút, tự chốt khi mọi người online đã xong.
+- Quà top 3 live: xịt ANESSA / voucher CGV / voucher chụp hình. Hạng quà theo điểm (Explorer, Protector, Master) giữ nguyên ở cả hai chế độ.
+- Màn mở đầu dùng key visual; trong game đổi sang sân tennis, trời xanh, mặt trời UV.
+
+## Đã kiểm
+- [x] Unit test 19/19, giao thức server 25/25, một người chơi 45/45, một vòng live (host + 1 người + 40 bot) 49/49
+- [ ] Chơi thử trên điện thoại thật (cảm giác ngắm, tốc độ rơi)

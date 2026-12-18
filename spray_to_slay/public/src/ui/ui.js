@@ -45,22 +45,13 @@
   /* ---------- welcome + hướng dẫn ---------- */
   function welcome() {
     hudEl.hidden = true;
-    var A = STS.ASSETS.bottle;
+    // nút CHƠI NGAY thật đặt đè đúng lên nút vẽ sẵn trong key visual
     var n = show(el('<div class="screen welcome" data-screen="welcome">' +
-      '<div class="brand">' + T.brand + '</div><h1>' + T.title + '</h1><div class="tag">' + T.tagline + '</div>' +
-      '<div class="hero"><div class="orb"></div><div class="bottle"><img alt="ANESSA Perfect UV Sunscreen Skincare Spray" src="' + A.uri + '">' +
-      '<div class="shine"></div></div></div>' +
-      '<div class="actions"><button class="btn glow" data-a="start">' + T.start + '</button>' +
+      '<div class="kv"><img alt="' + esc(T.brand + ' ' + T.title) + '" src="assets/key-visual.jpg">' +
+      '<button class="kvplay" data-a="start" aria-label="' + T.playNow + '">' + T.playNow + ' ›</button></div>' +
+      '<div class="actions">' +
       (STS.live.available() ? '<button class="btn ghost" data-a="live">' + T.live.playWithClass + '</button>' : '') +
       '<button class="btn ghost" data-a="how">' + T.howtoButton + '</button></div></div>'));
-    var shine = n.querySelector('.shine');
-    shine.style.webkitMaskImage = shine.style.maskImage = 'url(' + A.uri + ')';
-    var hero = n.querySelector('.hero');
-    for (var i = 0; i < 12; i++) {
-      var d = el('<i class="dew"></i>'), size = 1.4 + Math.random() * 2.6;
-      d.style.cssText = 'left:' + (20 + Math.random() * 60) + '%;top:' + (8 + Math.random() * 80) + '%;width:' + size + 'cqw;height:' + size + 'cqw;animation-delay:' + (-Math.random() * 3) + 's';
-      hero.appendChild(d);
-    }
     function go() {
       var v = el('<div class="veil"></div>');
       root.appendChild(v);
@@ -81,7 +72,7 @@
     var n = show(el('<div class="screen howto" data-screen="howto"><div class="card"><div class="body">' +
       '<h2>' + esc(H.heading) + '</h2>' +
       H.paragraphs.map(function (p, i) {
-        if (wait && i === 1) return '<p class="rule">' + esc(T.live.rule) + '</p>';   // live: đồng hồ không dừng
+        if (wait && i === 0) return '<p class="rule">' + esc(T.live.rule) + '</p><p>' + esc(p) + '</p>';
         return '<p' + (i === H.paragraphs.length - 1 ? ' class="now"' : '') + '>' + esc(p) + '</p>';
       }).join('') +
       '<h3>' + esc(H.bubblesHeading) + '</h3><div class="items"></div>' +
@@ -102,6 +93,7 @@
   function buildHud() {
     hudEl = el('<div class="hud" hidden><div class="top"><div class="brand">' + T.brand + '</div><div class="row">' +
       '<div class="stat score"><small>' + T.hud.points + '</small><b>0</b></div>' +
+      '<div class="stat hearts"><small>' + T.hud.lives + '</small><b></b></div>' +
       '<div class="stat time"><small>' + T.hud.time + '</small><b>01:00</b></div>' +
       '<button class="round" data-a="pause" aria-label="Tạm dừng">' + ICON.pause + '</button>' +
       '<button class="round" data-a="mute" aria-label="Âm thanh"></button></div></div>' +
@@ -138,11 +130,23 @@
 
   function hud(s) {
     hudEl.querySelector('.score b').textContent = s.score;
+    var hb = hudEl.querySelector('.hearts b');
+    if (hb.dataset.n !== String(s.lives)) {
+      hb.dataset.n = s.lives;
+      hb.innerHTML = [0, 1, 2].map(function (i) { return '<i class="' + (i < s.lives ? 'on' : '') + '">♥</i>'; }).join('');
+    }
     var t = hudEl.querySelector('.time');
     t.querySelector('b').textContent = fmt(s.timeLeft);
     t.classList.toggle('low', s.timeLeft <= 10);
-    var lt = layer.querySelector('.live-time');
-    if (lt) lt.textContent = fmt(s.timeLeft);
+  }
+
+  function lifeLost(lives) {
+    var f = el('<div class="lost">' + T.hud.lifeLost + '</div>');
+    hudEl.appendChild(f);
+    setTimeout(f.remove.bind(f), 1200);
+    var h = hudEl.querySelector('.hearts');
+    h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump');
+    hud(scene.session);
   }
 
   function points(n, x, y, cheer) {
@@ -163,9 +167,10 @@
 
   function firstSpray() { hudEl.querySelector('.hint').style.opacity = 0; }
 
-  function timeUp() {
+  function timeUp(text) {
     hudEl.querySelector('.fire').hidden = true;
-    var t = el('<div class="timeup">00:00</div>');
+    hud(scene.session);
+    var t = el('<div class="timeup">' + esc(text) + '</div>');
     hudEl.appendChild(t);
     setTimeout(t.remove.bind(t), 1750);
   }
@@ -180,8 +185,8 @@
   function quiz(q, onAnswer, onDone) {
     var X = T.quiz;
     var n = show(el('<div class="screen scrim quiz" data-screen="quiz"><div class="card"><div class="head"><span>' + X.header + '</span>' +
-      (scene.live ? '<span>⏱ <span class="live-time">' + fmt(scene.session.timeLeft) + '</span></span>' : '<span>❚❚ ' + fmt(scene.session.timeLeft) + '</span>') + '</div>' +
-      '<div class="body"><div class="icon">?</div><div class="gold">' + X.reward + '</div><div class="muted' + (scene.live ? ' running' : '') + '">' + (scene.live ? T.live.clockRunning : X.paused) + '</div>' +
+'<span>❚❚ ' + fmt(scene.session.timeLeft) + '</span></div>' +
+      '<div class="body"><div class="icon">?</div><div class="gold">' + X.reward + '</div><div class="muted">' + X.paused + '</div>' +
       '<div class="q">' + esc(q.q) + '</div><div class="opts"></div><div class="after"></div></div>' +
       '<div class="foot" hidden><button class="btn" data-a="next">' + X.next + '</button></div></div></div>'));
     var opts = n.querySelector('.opts'), answered = false;
@@ -195,7 +200,7 @@
         opts.children[q.answer].classList.add('right');
         if (!ok) b.classList.add('wrong');
         STS.audio.play(ok ? 'correct' : 'wrong');
-        onAnswer(ok);
+        onAnswer(ok, i);
         hud(scene.session);
         var after = n.querySelector('.after');
         after.innerHTML = '<div class="verdict ' + (ok ? 'ok' : 'no') + '">' + esc(ok ? X.correct : X.wrong) + '</div>' +
@@ -253,7 +258,25 @@
   }
 
   /* ---------- tổng kết + đổi quà ---------- */
-  function result(s) {
+  function review(s) {
+    var X = T.review;
+    var items = s.seen.map(function (it, i) {
+      if (it.kind === 'tip') {
+        return '<div class="rv"><small>' + (i + 1) + ' · 💡 ' + X.tip + '</small><p>' + esc(it.text) + '</p><em>' + esc(T.knowledge.source + it.source) + '</em></div>';
+      }
+      var ok = it.chosen === it.answer;
+      var mine = it.chosen == null ? '<p class="no">' + X.skipped + '</p>'
+        : '<p class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✔ ' : '✘ ') + X.yours + esc(it.options[it.chosen]) + '</p>';
+      return '<div class="rv"><small>' + (i + 1) + ' · ? ' + X.quiz + '</small><p><b>' + esc(it.q) + '</b></p>' + mine +
+        (ok ? '' : '<p class="ok">' + X.right + esc(it.options[it.answer]) + '</p>') + '<em>' + esc(it.explain) + '</em></div>';
+    }).join('');
+    var n = show(el('<div class="screen result" data-screen="review"><div class="card"><div class="head"><span>' + X.title + '</span></div>' +
+      '<div class="body">' + items + '</div><div class="foot"><button class="btn" data-a="back">' + X.back + '</button></div></div></div>'));
+    on(n, '[data-a=back]', function () { result(s, true); });
+  }
+
+  /* quiet: quay lại từ màn khác thì không phát lại nhạc + pháo giấy. */
+  function result(s, quiet) {
     var R = T.result, r = STS.rewardFor(s.score, C.tiers);
     hudEl.hidden = true;
     var order = ['spf', 'uv', 'water', 'booster', 'spray', 'quiz', 'knowledge', 'gift'];
@@ -266,21 +289,22 @@
     }).join('');
     var isLive = STS.live.active;
     var n = show(el('<div class="screen result" data-screen="result"><div class="card"><div class="body">' +
-      (isLive ? '<div class="liverank">' + T.live.rankWaiting + '</div>' : '') +
+      (isLive ? '<div class="liverank">' + T.live.rankWaiting + '</div><div class="myprize" hidden></div>' : '') +
       '<div class="trophy">🏆</div><h2>' + R.title + '</h2><div class="muted">' + R.total + '</div>' +
       '<div class="total">' + s.score + '</div><div class="rank">' + (r.tier ? T.reward.tiers[r.tier].name : R.noTier) + '</div>' +
       (rows ? '<div class="rows">' + rows + '</div>' : '') +
       '<div class="muted">' + R.progress + '</div><div class="bar"><i style="width:0%"></i></div><div class="ticks">' + ticks + '</div>' +
       '<p class="gold" style="font-size:3.4cqw">' + (r.next ? R.toNext.replace('{n}', r.toNext) : R.maxed) + '</p>' +
       '<div class="msg"><b>' + esc(R.congrats) + '</b><br>' + esc(r.tier ? R.reminder : R.encourage) + '</div></div>' +
-      '<div class="foot">' + (r.tier ? '<button class="btn glow" data-a="claim">' + R.claim + '</button>' : '') +
+      '<div class="foot">' + (s.seen.length ? '<button class="btn review" data-a="review">' + T.review.button + ' (' + s.seen.length + ')</button>' : '') +
+      (r.tier ? '<button class="btn glow" data-a="claim">' + R.claim + '</button>' : '') +
       (isLive ? '<p class="muted">' + T.live.nextRound + '</p>' : '<button class="btn' + (r.tier ? ' ghost' : ' glow') + '" data-a="replay">' + R.replay + '</button>') + '</div></div></div>'));
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { n.querySelector('.bar i').style.width = Math.min(100, s.score / top * 100) + '%'; });
     });
-    STS.audio.play('win');
-    confetti(n);
-    if (isLive) liveRank(STS.live.rankInfo()); else on(n, '[data-a=replay]', play);
+    if (!quiet) { STS.audio.play('win'); confetti(n); }
+    if (isLive) liveRank(STS.live.rankInfo()); else on(n, '[data-a=replay]', function () { play(); });
+    if (s.seen.length) on(n, '[data-a=review]', function () { review(s); });
     if (r.tier) on(n, '[data-a=claim]', function () { reward(s, r.tier); });
   }
 
@@ -319,8 +343,8 @@
       setTimeout(function () { box.classList.add('open'); STS.audio.play('magic'); sparkles(n, 22); }, 1750);
       setTimeout(function () { reveal(); confetti(n); }, 2700);
     } else reveal();
-    if (!STS.live.active) on(n, '[data-a=replay]', play);
-    on(n, '[data-a=back]', function () { result(s); });
+    if (!STS.live.active) on(n, '[data-a=replay]', function () { play(); });
+    on(n, '[data-a=back]', function () { result(s, true); });
   }
 
   function liveRank(info) {
@@ -328,6 +352,9 @@
     if (!b || !info) return;
     b.textContent = T.live.rank.replace('{rank}', info.rank).replace('{total}', info.total) + (info.rank <= 3 ? ' · ' + T.live.top3 : '');
     b.classList.toggle('top', info.rank <= 3);
+    var box = layer.querySelector('.myprize'), prize = T.prizes[info.rank - 1];
+    box.hidden = !prize;
+    if (prize) box.innerHTML = '<div class="gold">' + T.prizeTitle + '</div><img alt="" src="' + prize.img + '"><b>' + esc(prize.name) + '</b>';
     if (info.rank <= 3) sparkles(b.parentNode, 18);
   }
 
@@ -350,7 +377,7 @@
       } else welcome();
       if (dev) window.__sts = { scene: scene };
     },
-    hud: hud, points: points, firstSpray: firstSpray, timeUp: timeUp,
+    hud: hud, lifeLost: lifeLost, points: points, firstSpray: firstSpray, timeUp: timeUp,
     pause: pause, quiz: quiz, knowledge: knowledge, gift: gift, result: result,
     welcome: welcome, howto: howto, play: play, liveRank: liveRank, closeModal: close,
     scene: function () { return scene; },

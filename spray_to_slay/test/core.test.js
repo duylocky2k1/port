@@ -16,10 +16,10 @@ function seeded(seed) {
 }
 const count = (xs) => xs.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
 
-test('bảng đầu: 7 quiz, 7 knowledge, 5 sản phẩm khác nhau, 1 gift', () => {
+test('bảng đầu: 5 quiz, 4 knowledge, 5 sản phẩm khác nhau, 1 gift', () => {
   for (let s = 0; s < 200; s++) {
     assert.deepStrictEqual(count(new Spawner(cfg, seeded(s)).initialBoard()),
-      { quiz: 7, knowledge: 7, gift: 1, spf: 1, uv: 1, water: 1, booster: 1, spray: 1 });
+      { quiz: 5, knowledge: 4, gift: 1, spf: 1, uv: 1, water: 1, booster: 1, spray: 1 });
   }
 });
 
@@ -86,4 +86,46 @@ test('biên hạng quà', () => {
   assert.equal(at(250).tier, 'protector');
   assert.deepStrictEqual(at(399), { tier: 'protector', next: 'master', toNext: 1 });
   assert.deepStrictEqual(at(400), { tier: 'master', next: null, toNext: 0 });
+});
+
+test('3 tim: mất hết thì kết thúc; đang mở popup thì không mất', () => {
+  const s = new Session(cfg);
+  s.open('quiz'); assert.equal(s.loseLife(), 3); s.resume();
+  assert.equal(s.loseLife(), 2);
+  assert.equal(s.loseLife(), 1);
+  assert.equal(s.state, 'playing');
+  assert.equal(s.loseLife(), 0);
+  assert.equal(s.state, 'ended');
+});
+
+test('vào lại giữa vòng: giữ điểm, giờ, tim; hết giờ thì kết thúc luôn', () => {
+  const s = new Session(cfg);
+  s.restore({ stats: { spf: { count: 2, points: 20 } }, timeLeft: 12, lives: 1, seen: [{ kind: 'tip' }] });
+  assert.deepStrictEqual([s.score, s.timeLeft, s.lives, s.seen.length, s.state], [20, 12, 1, 1, 'playing']);
+  const z = new Session(cfg);
+  z.restore({ timeLeft: 0 });
+  assert.equal(z.state, 'ended');
+});
+
+const aim = require('../public/src/core/aim.js');
+const from = { x: 270, y: 650 };
+
+test('đạn bay thẳng trúng bóng đầu tiên trên đường', () => {
+  const near = { x: 270, y: 400 }, far = { x: 270, y: 200 };
+  assert.equal(aim.trace(from, 0, [far, near], cfg.shot).hit, near);
+});
+
+test('đạn dội tường rồi mới trúng; không trúng gì thì bay mất', () => {
+  const ang = 1.0, path = aim.trace(from, ang, [], cfg.shot);
+  assert.equal(path.hit, null);
+  assert.ok(path.points.every((p) => p.x >= cfg.shot.minX && p.x <= cfg.shot.maxX));
+  const i = path.points.findIndex((p, k) => k && p.x < path.points[k - 1].x);
+  assert.ok(i > 0, 'có dội tường');
+  const target = path.points[i + 20];
+  assert.equal(aim.trace(from, ang, [target], cfg.shot).hit, target);
+});
+
+test('góc bắn bị chặn, không bắn xuống được', () => {
+  assert.equal(aim.angle(from, { x: 500, y: 900 }, cfg.shot.maxAngle), cfg.shot.maxAngle);
+  assert.equal(aim.angle(from, { x: 270, y: 100 }, cfg.shot.maxAngle), 0);
 });

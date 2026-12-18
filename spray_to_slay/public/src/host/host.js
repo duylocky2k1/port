@@ -130,7 +130,8 @@
   function playing() {
     screen = 'playing';
     app.innerHTML = topBar('<span class="muted" data-k="online"></span><button class="btn ghost" data-a="end">' + H.endEarly + '</button>') +
-      '<div class="panel board"><div class="top"><h2 style="margin:0;color:#9b7527">' + H.leaderboard + '</h2><span class="spacer"></span><span class="clock">01:00</span></div><div class="rows"></div></div>';
+      '<div class="panel board"><div class="top"><h2 style="margin:0;color:#9b7527">' + H.leaderboard + '</h2><span class="muted" data-k="done"></span><span class="spacer"></span>' +
+      '<span class="muted">' + H.autoEnd + '</span><span class="clock"></span></div><div class="rows"></div></div>';
     wire();
     app.querySelector('[data-a=end]').onclick = function () { if (confirm(H.endConfirm)) send({ t: 'end' }); };
     rows();
@@ -144,7 +145,7 @@
       var v = Math.ceil(before) > 3 ? '' : String(Math.ceil(before));
       if (cd.querySelector('b').textContent !== v) { cd.querySelector('b').textContent = v; if (v) STS.audio.play('ting'); }
     } else if (cd) { cd.remove(); STS.audio.play('correct'); }
-    var left = Math.min(room.duration, (room.endsAt - now()) / 1000), c = app.querySelector('.clock');
+    var left = Math.min(room.maxRound, (room.endsAt - now()) / 1000), c = app.querySelector('.clock');
     c.textContent = fmt(left); c.classList.toggle('low', left <= 10);
     requestAnimationFrame(tick);
   }
@@ -162,7 +163,7 @@
         r.style.transform = 'translateY(' + (TOP * h) + 'px)'; box.appendChild(r); void r.offsetWidth;
       }
       r.querySelector('.n').textContent = i + 1;
-      r.querySelector('.name span').textContent = p.name;
+      r.querySelector('.name span').textContent = p.name + (p.done ? ' ✔' : '');
       r.querySelector('.fill').style.width = (p.score / max * 100) + '%';
       r.querySelector('.s').textContent = p.score;
       r.classList.toggle('r1', i === 0 && p.score > 0);
@@ -171,6 +172,7 @@
     });
     var on = list.filter(function (p) { return p.online; }).length;
     app.querySelector('[data-k=online]').textContent = fill(H.online, { n: on });
+    app.querySelector('[data-k=done]').textContent = fill(H.doneCount, { n: list.filter(function (p) { return p.done; }).length, total: list.length });
   }
 
   /* ---------- bục top 3 ---------- */
@@ -178,8 +180,9 @@
     var list = ranked(), first = screen !== 'podium';
     screen = 'podium';
     var slot = function (p, k) {
-      return '<div class="place p' + k + '">' + (k === 1 ? '<div class="crown">👑</div>' : '') +
-        '<div class="who">' + (p ? esc(p.name) : '—') + '</div><div class="pts">' + (p ? p.score + ' ' + H.pts : '') + '</div><div class="step">' + k + '</div></div>';
+      var prize = STS.TEXT.prizes[k - 1];
+      return '<div class="place p' + k + '">' + '<div class="who">' + (p ? esc(p.name) : '—') + '</div><div class="pts">' + (p ? p.score + ' ' + H.pts : '') + '</div>' +
+        '<figure class="prize"><img alt="" src="' + prize.img + '"><figcaption>' + esc(prize.name) + '</figcaption></figure><div class="step">' + k + '</div></div>';
     };
     app.innerHTML = topBar('<button class="btn ghost" data-a="room">' + H.newRoom + '</button><button class="btn" data-a="again">' + H.newRound + '</button>') +
       '<h1 style="margin:0;text-align:center;color:#9b7527;font-family:Georgia,serif;font-size:3.2vw">' + H.podium + '</h1>' +

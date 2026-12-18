@@ -8,47 +8,39 @@
     draw(t.getContext(), w, h);
     t.refresh();
   }
-  function daisy(g, x, y, s) {
-    g.save(); g.translate(x, y);
-    g.strokeStyle = '#6fa35b'; g.lineWidth = 2.5 * s;
-    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(6 * s, 30 * s, -2 * s, 60 * s); g.stroke();
-    g.fillStyle = '#fffdf6'; g.strokeStyle = '#eadfbe'; g.lineWidth = 1;
-    for (var i = 0; i < 10; i++) {
-      g.save(); g.rotate(i * TAU / 10);
-      g.beginPath(); g.ellipse(0, -14 * s, 5.2 * s, 13 * s, 0, 0, TAU); g.fill(); g.stroke(); g.restore();
-    }
-    var c = g.createRadialGradient(-2 * s, -2 * s, 1, 0, 0, 9 * s);
-    c.addColorStop(0, '#ffe27a'); c.addColorStop(1, '#e2a82c');
-    g.fillStyle = c; g.beginPath(); g.arc(0, 0, 8.5 * s, 0, TAU); g.fill();
-    g.restore();
-  }
+  /* Theo key visual: trời xanh, nắng góc trái, hàng cây, lưới rào và sân tennis xanh. */
   function background(g, w, h) {
-    var sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#79c8ee'); sky.addColorStop(.55, '#d8f0fb'); sky.addColorStop(.72, '#f4fbf3'); sky.addColorStop(1, '#cfe7bd');
+    var sky = g.createLinearGradient(0, 0, 0, 640);
+    sky.addColorStop(0, '#1673d8'); sky.addColorStop(.6, '#63b4f4'); sky.addColorStop(1, '#d6efff');
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    var sun = g.createRadialGradient(470, 130, 10, 470, 130, 230);
-    sun.addColorStop(0, 'rgba(255,248,205,.95)'); sun.addColorStop(.3, 'rgba(255,242,180,.55)'); sun.addColorStop(1, 'rgba(255,242,180,0)');
-    g.fillStyle = sun; g.fillRect(0, 0, w, 460);
-    function hill(y, c1, c2, bend) {
-      var gr = g.createLinearGradient(0, y - 80, 0, h);
-      gr.addColorStop(0, c1); gr.addColorStop(1, c2);
-      g.fillStyle = gr; g.beginPath(); g.moveTo(0, y);
-      g.bezierCurveTo(w * .3, y - bend, w * .68, y + bend * .7, w, y - bend * .6);
-      g.lineTo(w, h); g.lineTo(0, h); g.fill();
-    }
-    hill(690, '#cfe8bd', '#b6d9a0', 90);
-    hill(775, '#b9dca2', '#98c682', 70);
-    // tán cây góc trên
-    var leaves = ['#7fb567', '#94c678', '#6ba357', '#a8d38a'];
-    for (var i = 0; i < 46; i++) {
-      var x = Math.random() * 150 - 40, y = Math.random() * 120 - 40;
-      if (x + y > 120) continue;
-      g.fillStyle = leaves[i % 4]; g.globalAlpha = .75;
-      g.beginPath(); g.ellipse(x, y, 34, 15, Math.random() * TAU, 0, TAU); g.fill();
+    var sun = g.createRadialGradient(40, 40, 5, 40, 40, 320);
+    sun.addColorStop(0, 'rgba(255,255,245,.95)'); sun.addColorStop(.2, 'rgba(255,248,210,.55)'); sun.addColorStop(1, 'rgba(255,248,210,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, w, 420);
+    var leaves = ['#6fae4a', '#8cc15a', '#5b9a3f', '#a7d272'];
+    for (var i = 0; i < 260; i++) {                       // hàng cây sau rào, dày ở hai bên
+      var x = Math.random() * w, side = Math.abs(x - w / 2) / (w / 2);
+      var y = 655 - Math.random() * (24 + side * side * 150);
+      g.fillStyle = leaves[i % 4]; g.globalAlpha = .9;
+      g.beginPath(); g.ellipse(x, y, 16 + Math.random() * 16, 11 + Math.random() * 9, Math.random() * TAU, 0, TAU); g.fill();
     }
     g.globalAlpha = 1;
-    [[34, 812, 1], [82, 866, 1.2], [135, 910, .95], [28, 918, 1.05], [500, 750, .85], [522, 802, 1], [395, 930, 1.05], [500, 925, 1.2], [110, 782, .7], [185, 935, .8]]
-      .forEach(function (d) { daisy(g, d[0], d[1], d[2]); });
+    g.save(); g.beginPath(); g.rect(0, 565, w, 105); g.clip();   // lưới rào
+    g.strokeStyle = 'rgba(70,95,120,.3)'; g.lineWidth = 1.5;
+    for (var d = -110; d < w + 110; d += 16) {
+      g.beginPath(); g.moveTo(d, 565); g.lineTo(d + 105, 670); g.moveTo(d + 105, 565); g.lineTo(d, 670); g.stroke();
+    }
+    g.restore();
+    g.fillStyle = '#5b7388'; g.fillRect(0, 563, w, 5);
+    for (var p = 0; p <= w; p += 108) g.fillRect(p - 3, 563, 6, 110);
+    var court = g.createLinearGradient(0, 668, 0, h);
+    court.addColorStop(0, '#4f9fd8'); court.addColorStop(1, '#1f68b8');
+    g.fillStyle = court; g.fillRect(0, 668, w, h - 668);
+    g.fillStyle = '#7fb567'; g.fillRect(0, 662, w, 8);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5;    // vạch sân theo phối cảnh
+    [[-240, 90], [120, 215], [420, 325], [780, 450]].forEach(function (l) {
+      g.beginPath(); g.moveTo(l[0], h); g.lineTo(l[1], 690); g.stroke();
+    });
+    g.beginPath(); g.moveTo(0, 690); g.lineTo(w, 690); g.moveTo(0, 800); g.lineTo(w, 800); g.stroke();
   }
   function cloud(g, w, h) {
     g.fillStyle = 'rgba(255,255,255,.88)';
@@ -95,14 +87,22 @@
       g.fillStyle = 'rgba(255,250,225,.9)'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(64, 14); g.lineTo(98, 25); g.quadraticCurveTo(100, 72, 64, 90); g.quadraticCurveTo(28, 72, 30, 25); g.closePath(); g.fill(); g.stroke();
       text(g, 'SPF', 64, 37, 21, ink); text(g, '50+', 64, 62, 29, ink);
-    } else if (type === 'uv') {
-      g.lineWidth = 4;
-      for (var i = 0; i < 10; i++) {
-        var a = i * TAU / 10; g.beginPath();
-        g.moveTo(64 + Math.cos(a) * 36, 54 + Math.sin(a) * 36); g.lineTo(64 + Math.cos(a) * 44, 54 + Math.sin(a) * 44); g.stroke();
+    } else if (type === 'uv') {                          // mặt trời UV đeo kính như key visual
+      g.fillStyle = '#ffb21e';
+      g.beginPath();
+      for (var i = 0; i < 24; i++) {
+        var a = i * TAU / 24, rr = i % 2 ? 34 : 47;
+        g.lineTo(64 + Math.cos(a) * rr, 54 + Math.sin(a) * rr);
       }
-      g.fillStyle = 'rgba(255,246,224,.92)'; g.beginPath(); g.arc(64, 54, 30, 0, TAU); g.fill();
-      text(g, 'UV', 64, 56, 33, ink);
+      g.closePath(); g.fill();
+      var face = g.createRadialGradient(54, 42, 4, 64, 54, 34);
+      face.addColorStop(0, '#fff3a8'); face.addColorStop(1, '#ffc629');
+      g.fillStyle = face; g.beginPath(); g.arc(64, 54, 33, 0, TAU); g.fill();
+      text(g, 'UV', 64, 36, 19, '#c2410c');
+      g.fillStyle = '#4a2a12';
+      [49, 79].forEach(function (ex) { g.beginPath(); g.roundRect(ex - 12, 48, 24, 14, 6); g.fill(); });
+      g.fillRect(58, 50, 12, 3);
+      g.fillStyle = '#8c1d18'; g.beginPath(); g.arc(64, 67, 11, 0, Math.PI); g.fill();
     } else if (type === 'water') {
       g.fillStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(64, 10); g.bezierCurveTo(78, 30, 87, 39, 87, 51); g.arc(64, 51, 23, 0, Math.PI); g.bezierCurveTo(41, 39, 50, 30, 64, 10); g.fill(); g.stroke();
@@ -158,11 +158,6 @@
     make(scene, 'spark', 40, 40, function (g) {
       g.translate(20, 20); g.fillStyle = '#fff8cf'; g.shadowColor = '#f0c75e'; g.shadowBlur = 8;
       g.beginPath(); g.moveTo(0, -17); g.quadraticCurveTo(2, -2, 17, 0); g.quadraticCurveTo(2, 2, 0, 17); g.quadraticCurveTo(-2, 2, -17, 0); g.quadraticCurveTo(-2, -2, 0, -17); g.fill();
-    });
-    make(scene, 'petal', 28, 20, function (g) {
-      var gr = g.createLinearGradient(0, 0, 28, 0);
-      gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#ffdce8');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(14, 10, 13, 8, 0, 0, TAU); g.fill();
     });
     make(scene, 'halo', 256, 256, function (g) {
       var gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
