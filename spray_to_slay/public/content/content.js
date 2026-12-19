@@ -16,7 +16,7 @@ STS.TEXT = {
       'Spray now!',
     ],
     bubblesHeading: 'Khám phá các sun bubbles',
-    control: 'Kéo để chọn hướng, rồi nhấn XỊT. Đạn dội được vào tường.',
+    control: 'Chạm giữ và kéo để ngắm, thả tay để xịt. Kéo xuống vùng chai rồi thả nếu muốn huỷ. Tia xịt dội được vào tường.',
   },
   bubbles: {
     spf:       { name: '“SPF 50+” Bubble',              desc: 'Thu thập biểu tượng chống nắng', points: '+10 điểm' },
@@ -28,7 +28,7 @@ STS.TEXT = {
     knowledge: { name: 'Knowledge Bubble',              desc: 'Khám phá kiến thức hữu ích',     points: '+40 điểm' },
     gift:      { name: 'Gift Bubble',                   desc: 'Mở hộp quà và nhận điểm thưởng', points: '?' },
   },
-  hud: { points: 'SUN POINTS', time: 'TIME LEFT', lives: 'CƠ HỘI', spray: 'XỊT', hint: 'Kéo để chọn hướng, rồi nhấn XỊT', lifeLost: '-1 ♥', outOfLives: 'HẾT TIM!' },
+  hud: { points: 'SUN POINTS', time: 'TIME LEFT', lives: 'CƠ HỘI', hint: 'Kéo để ngắm, thả tay để xịt', lifeLost: '-1 ♥', outOfLives: 'HẾT TIM!' },
   playNow: 'CHƠI NGAY',
   review: {
     button: 'XEM LẠI CÂU HỎI & KIẾN THỨC', title: 'Bạn đã gặp gì trong lượt này?',

@@ -91,22 +91,14 @@
 
   /* ---------- HUD ---------- */
   function buildHud() {
-    hudEl = el('<div class="hud" hidden><div class="top"><div class="brand">' + T.brand + '</div><div class="row">' +
+    hudEl = el('<div class="hud" hidden><div class="top"><img class="logo" alt="' + T.brand + '" src="assets/logo.png"><div class="row">' +
       '<div class="stat score"><small>' + T.hud.points + '</small><b>0</b></div>' +
       '<div class="stat hearts"><small>' + T.hud.lives + '</small><b></b></div>' +
       '<div class="stat time"><small>' + T.hud.time + '</small><b>01:00</b></div>' +
       '<button class="round" data-a="pause" aria-label="Tạm dừng">' + ICON.pause + '</button>' +
       '<button class="round" data-a="mute" aria-label="Âm thanh"></button></div></div>' +
-      '<div class="hint">' + T.hud.hint + '</div>' +
-      '<button class="fire" data-a="fire">' + T.hud.spray + '</button></div>');
+      '<div class="hint">' + T.hud.hint + '</div>' + '</div>');
     root.insertBefore(hudEl, layer);
-    var fire = hudEl.querySelector('.fire');
-    fire.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); STS.audio.init(); fire.classList.add('down'); scene.spray();
-    });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-      fire.addEventListener(ev, function () { fire.classList.remove('down'); });
-    });
     on(hudEl, '[data-a=pause]', function (e) { e.currentTarget.blur(); scene.pauseRun(); });
     var mute = hudEl.querySelector('[data-a=mute]');
     mute.innerHTML = STS.audio.muted() ? ICON.off : ICON.on;
@@ -120,7 +112,6 @@
     run = {};
     hudEl.hidden = false;
     hudEl.querySelector('.hint').style.opacity = 1;
-    hudEl.querySelector('.fire').hidden = false;
     var opts = liveOpts && liveOpts.live ? liveOpts : {};
     hudEl.querySelector('[data-a=pause]').hidden = !!opts.live;
     if (!opts.live && dev && +params.get('time') > 0) opts.duration = +params.get('time');
@@ -165,10 +156,16 @@
     setTimeout(c.remove.bind(c), 1350);
   }
 
+  function combo(n) {
+    hudEl.querySelectorAll('.combo').forEach(function (c) { c.remove(); });
+    var c = el('<div class="combo">COMBO x' + n + '</div>');
+    hudEl.appendChild(c);
+    setTimeout(c.remove.bind(c), 1000);
+  }
+
   function firstSpray() { hudEl.querySelector('.hint').style.opacity = 0; }
 
   function timeUp(text) {
-    hudEl.querySelector('.fire').hidden = true;
     hud(scene.session);
     var t = el('<div class="timeup">' + esc(text) + '</div>');
     hudEl.appendChild(t);
@@ -377,7 +374,7 @@
       } else welcome();
       if (dev) window.__sts = { scene: scene };
     },
-    hud: hud, lifeLost: lifeLost, points: points, firstSpray: firstSpray, timeUp: timeUp,
+    hud: hud, lifeLost: lifeLost, combo: combo, points: points, firstSpray: firstSpray, timeUp: timeUp,
     pause: pause, quiz: quiz, knowledge: knowledge, gift: gift, result: result,
     welcome: welcome, howto: howto, play: play, liveRank: liveRank, closeModal: close,
     scene: function () { return scene; },

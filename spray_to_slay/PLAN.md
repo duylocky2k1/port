@@ -189,3 +189,8 @@ Mỗi bước xong là chạy và kiểm tra được.
 ## Đã kiểm
 - [x] Unit test 19/19, giao thức server 25/25, một người chơi 45/45, một vòng live (host + 1 người + 40 bot) 49/49
 - [ ] Chơi thử trên điện thoại thật (cảm giác ngắm, tốc độ rơi)
+
+## Góp ý vòng 3 (19/12/2026)
+- Bỏ nút XỊT: thả tay là bắn (khác kịch bản PDF "nhấn XỊT"). Thêm giật chai, rung (Android), COMBO.
+- Tốc độ rơi 12 → 18px/giây.
+- Màn host: nền sân tennis như trong game, logo ANESSA tách từ ảnh quà, bục top 3 co theo chiều cao màn chiếu.

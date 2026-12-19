@@ -4,6 +4,9 @@
   var STS = window.STS, C = STS.CONFIG;
   var REST = { x: 270, y: 360 };
   var AIM = { minX: 24, maxX: 516, minY: 135, maxY: 590 };
+  var CANCEL_Y = 640;   // ngón tay ở vùng chai (dưới mức này) rồi thả thì không bắn
+  /* Rung máy (Android); iPhone không hỗ trợ trên web. */
+  var buzz = function (ms) { if (navigator.vibrate && !STS.audio.muted()) navigator.vibrate(ms); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
   class Garden extends Phaser.Scene {
@@ -49,7 +52,7 @@
       this.input.on('pointerdown', this.onDown, this);
       this.input.on('pointermove', this.onMove, this);
       this.input.on('pointerup', this.onUp, this);
-      this.input.on('pointerupoutside', this.onUp, this);
+      this.input.on('pointerupoutside', this.onCancel, this);
       this.input.keyboard.on('keydown-SPACE', () => this.spray());
     }
 
@@ -75,7 +78,7 @@
       this.tipDrawn = (o.resume && o.resume.tipDrawn) || 0;
       if (!this.quizBank.remaining()) this.spawner.disable('quiz');
       if (!this.tipBank.remaining()) this.spawner.disable('knowledge');
-      this.cheer = 0; this.cool = 0; this.lastSecond = null;
+      this.cheer = 0; this.combo = 0; this.cool = 0; this.lastSecond = null;
       this.reticle.x = REST.x; this.reticle.y = REST.y;
 
       var G = C.grid, types = this.spawner.initialBoard();
@@ -138,19 +141,26 @@
     /* ---------- input ---------- */
     playing() { return this.session && this.session.state === 'playing'; }
 
+    /* Chạm giữ + kéo để ngắm, thả tay để xịt. */
     onDown(p) {
       if (!this.playing() || this.aimPointer) return;
-      this.aimPointer = { id: p.id, relative: p.y > AIM.maxY + 20, x: p.x, y: p.y };
-      if (this.aimPointer.relative) this.tweens.add({ targets: this.glow, alpha: .8, duration: 180, yoyo: true, hold: 120 });
-      else this.setAim(p.x, p.y);
+      this.aimPointer = { id: p.id, cancel: false };
+      this.onMove(p);
     }
     onMove(p) {
       var a = this.aimPointer;
       if (!a || a.id !== p.id || !this.playing()) return;
-      if (a.relative) { this.setAim(this.reticle.x + (p.x - a.x) * 1.7, this.reticle.y + (p.y - a.y) * 1.7); a.x = p.x; a.y = p.y; }
-      else this.setAim(p.x, p.y);
+      a.cancel = p.y > CANCEL_Y;
+      if (!a.cancel) this.setAim(p.x, p.y);
     }
-    onUp(p) { if (this.aimPointer && this.aimPointer.id === p.id) this.aimPointer = null; }
+    onUp(p) {
+      var a = this.aimPointer;
+      if (!a || a.id !== p.id) return;
+      this.onMove(p);
+      this.aimPointer = null;
+      if (!a.cancel && !p.wasCanceled) this.spray();   // wasCanceled: hệ điều hành cắt ngang cú chạm
+    }
+    onCancel(p) { if (this.aimPointer && this.aimPointer.id === p.id) this.aimPointer = null; }
     setAim(x, y) { this.reticle.x = clamp(x, AIM.minX, AIM.maxX); this.reticle.y = clamp(y, AIM.minY, AIM.maxY); }
 
     targets() { return this.bubbles.filter(function (b) { return b.ready; }); }
@@ -174,6 +184,7 @@
       this.shot.head = this.add.image(n.x, n.y, 'mist').setDepth(27).setScale(.75);
       this.cool = C.shot.cooldown;
       STS.audio.play('spray');
+      this.tweens.add({ targets: this.hand, y: 1020, duration: 80, yoyo: true, ease: 'Quad.Out' });   // giật lùi
       for (var i = 0; i < 10; i++) this.mistParticle(n, this.shot);
       this.tweens.add({ targets: this.finger, rotation: -.075, duration: 90, yoyo: true, hold: 160 });
       this.tweens.add({ targets: this.nozzle, y: this.nozzleBaseY + 7, duration: 90, yoyo: true, hold: 160 });
@@ -193,6 +204,7 @@
       if (hit === null) return;
       this.dropShot();
       if (hit) this.land(hit);                         // false = bay mất: không trừ điểm
+      else this.combo = 0;
     }
 
     mistParticle(from, shot) {
@@ -223,6 +235,8 @@
       this.burst(x, y);
       this.remove(b);
       STS.audio.play('pop');
+      buzz(25);
+      if (++this.combo >= 2) STS.ui.combo(this.combo);   // chỉ để vui, không cộng điểm
 
       if (C.products.indexOf(type) >= 0) {
         s.award(type, C.points[type]);
@@ -276,6 +290,7 @@
       }, this);
       var lives = this.session.loseLife();
       this.cameras.main.shake(220, .008);
+      this.combo = 0; buzz(120);
       STS.audio.play('wrong');
       STS.ui.lifeLost(lives);
       this.progress();
@@ -332,7 +347,7 @@
 
       this.hand.rotation += (this.handAngle() - this.hand.rotation) * Math.min(1, dt * 12);
       var n = this.nozzlePos(), g = this.guide;
-      var path = frozen || this.shot ? null : STS.aim.trace(n, this.shotAngle(n), this.targets(), C.shot);
+      var path = frozen || this.shot || (this.aimPointer && this.aimPointer.cancel) ? null : STS.aim.trace(n, this.shotAngle(n), this.targets(), C.shot);
       this.bubbles.forEach(function (b) {
         var hover = path && path.hit === b;
         b.img.setPosition(b.x, b.y + Math.sin(t * 2 + b.ph) * 1.5);

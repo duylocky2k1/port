@@ -23,7 +23,7 @@
   }
 
   function topBar(extra) {
-    return '<div class="top"><span class="brand">ANESSA</span><span class="title">' + H.title + '</span><span class="spacer"></span>' +
+    return '<div class="top"><img class="logo" alt="ANESSA" src="assets/logo.png"><span class="title">' + H.title + '</span><span class="spacer"></span>' +
       (extra || '') + '<button class="icon" data-a="mute" title="Âm thanh">' + (STS.audio.muted() ? '🔇' : '🔊') + '</button></div>';
   }
   function wire() {
@@ -34,7 +34,7 @@
   /* ---------- màn đầu ---------- */
   function home(note) {
     screen = 'home';
-    app.innerHTML = topBar() + '<div class="home"><h1>SPRAY TO SLAY</h1><img alt="" src="' + STS.ASSETS.bottle.uri + '">' +
+    app.innerHTML = topBar() + '<div class="home"><h1>SPRAY TO SLAY</h1><img class="hero" alt="" src="' + STS.ASSETS.bottle.uri + '">' +
       (note ? '<p class="muted">' + esc(note) + '</p>' : '') + '<button class="btn big" data-a="create">' + H.create + '</button></div>';
     wire();
     app.querySelector('[data-a=create]').onclick = create;
@@ -185,7 +185,7 @@
         '<figure class="prize"><img alt="" src="' + prize.img + '"><figcaption>' + esc(prize.name) + '</figcaption></figure><div class="step">' + k + '</div></div>';
     };
     app.innerHTML = topBar('<button class="btn ghost" data-a="room">' + H.newRoom + '</button><button class="btn" data-a="again">' + H.newRound + '</button>') +
-      '<h1 style="margin:0;text-align:center;color:#9b7527;font-family:Georgia,serif;font-size:3.2vw">' + H.podium + '</h1>' +
+      '<h1 class="headline">' + H.podium + '</h1>' +
       '<div class="podium">' + slot(list[1], 2) + slot(list[0], 1) + slot(list[2], 3) + '</div>' +
       '<div class="panel"><div class="muted" style="margin-bottom:.4em">' + H.fullList + ' (' + list.length + ')</div><div class="list">' +
       list.map(function (p, i) { return '<div><b>#' + (i + 1) + '</b><span>' + esc(p.name) + '</span><span>' + p.score + '</span></div>'; }).join('') + '</div></div>';
@@ -213,6 +213,17 @@
       setTimeout(c.remove.bind(c), 8000);
     }
   }
+
+  /* Nền sân tennis giống trong game, vẽ lại khi đổi cỡ cửa sổ. */
+  function court() {
+    var c = document.getElementById('court'), w = window.innerWidth, hh = window.innerHeight;
+    c.width = w; c.height = hh;
+    var g = c.getContext('2d'), k = hh / 960;
+    g.scale(k, k);
+    STS.art.background(g, w / k, 960);
+  }
+  window.addEventListener('resize', court);
+  court();
 
   var s = saved();
   if (s) connect(s); else home();

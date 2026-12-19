@@ -16,8 +16,9 @@
     var sun = g.createRadialGradient(40, 40, 5, 40, 40, 320);
     sun.addColorStop(0, 'rgba(255,255,245,.95)'); sun.addColorStop(.2, 'rgba(255,248,210,.55)'); sun.addColorStop(1, 'rgba(255,248,210,0)');
     g.fillStyle = sun; g.fillRect(0, 0, w, 420);
+    var k = w / 540;                                      // khung ngang (màn host) thì giãn vạch sân, thêm cây
     var leaves = ['#6fae4a', '#8cc15a', '#5b9a3f', '#a7d272'];
-    for (var i = 0; i < 260; i++) {                       // hàng cây sau rào, dày ở hai bên
+    for (var i = 0; i < Math.round(260 * k); i++) {                       // hàng cây sau rào, dày ở hai bên
       var x = Math.random() * w, side = Math.abs(x - w / 2) / (w / 2);
       var y = 655 - Math.random() * (24 + side * side * 150);
       g.fillStyle = leaves[i % 4]; g.globalAlpha = .9;
@@ -38,7 +39,7 @@
     g.fillStyle = '#7fb567'; g.fillRect(0, 662, w, 8);
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5;    // vạch sân theo phối cảnh
     [[-240, 90], [120, 215], [420, 325], [780, 450]].forEach(function (l) {
-      g.beginPath(); g.moveTo(l[0], h); g.lineTo(l[1], 690); g.stroke();
+      g.beginPath(); g.moveTo(w / 2 + (l[0] - 270) * k, h); g.lineTo(w / 2 + (l[1] - 270) * k, 690); g.stroke();
     });
     g.beginPath(); g.moveTo(0, 690); g.lineTo(w, 690); g.moveTo(0, 800); g.lineTo(w, 800); g.stroke();
   }
@@ -137,6 +138,7 @@
     }
   }
   var LABEL = { spf: '+10', uv: '+10', water: '+10', booster: '+10', spray: '+10', quiz: '+50', knowledge: '+40' };
+  art.background = background;
   art.BUBBLE_TYPES = Object.keys(B);
   art.drawBubble = function (g, type, bottle) {
     sphere(g, B[type].fill);

@@ -8,7 +8,7 @@ Có 2 chế độ:
 
 ## Cách chơi
 
-Bong bóng rơi chậm từ trên xuống. Kéo để chọn hướng (chạm thẳng vào vùng bóng, hoặc kéo từ chai), rồi nhấn **XỊT**; tia bay thẳng, dội được vào tường và làm nổ bóng đầu tiên chạm phải. Trên máy tính bấm `Space` để xịt.
+Bong bóng rơi từ trên xuống. **Chạm giữ, kéo để ngắm, thả tay để xịt**; kéo xuống vùng chai rồi thả để huỷ. Tia bay thẳng, dội được vào tường và làm nổ bóng đầu tiên chạm phải. Trúng liên tiếp hiện COMBO (không cộng điểm). Trên máy tính bấm `Space` để xịt.
 
 - Có 3 tim: mỗi hàng bóng chạm vạch đỏ mất 1 tim, hết tim là hết lượt.
 - Đang trả lời câu hỏi, đọc kiến thức hoặc mở quà thì đồng hồ và bóng đứng yên.
