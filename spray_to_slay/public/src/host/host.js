@@ -98,8 +98,8 @@
   function lobby() {
     screen = 'lobby';
     var qr = qrcode(0, 'M'); qr.addData(joinUrl(room.pin)); qr.make();
-    app.innerHTML = topBar() + '<div class="lobby"><div class="panel join"><div class="muted">' + H.joinAt + '</div>' +
-      '<div class="url">' + esc(location.host) + '</div><div class="muted">PIN</div><div class="pin">' + room.pin + '</div>' +
+    app.innerHTML = topBar() + '<div class="lobby"><div class="panel join">' +
+      '<div class="muted">PIN</div><div class="pin">' + room.pin + '</div>' +
       '<div class="muted">' + H.orScan + '</div><div class="qr">' + qr.createSvgTag({ scalable: true, margin: 0 }) + '</div>' +
       (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '<div class="warn">' + H.localhost + '</div>' : '') + '</div>' +
       '<div class="panel people"><h2 data-k="count"></h2><div class="muted">' + H.kickHint + '</div><div class="chips"></div>' +
